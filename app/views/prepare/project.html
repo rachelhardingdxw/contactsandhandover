@@ -3,16 +3,30 @@
 {% set navActive = "conversions" %}
 {% set backLink = "/" %}
 
+{#
+  Matches the live Prepare project task list (Figma: Prepare flow > "prepare task list"),
+  with the Contact details section from the iteration 1 concept added.
+#}
+
+{% set notStarted = { tag: { text: "Not started", classes: "govuk-tag--grey" } } %}
+{% set inProgress = { tag: { text: "In progress", classes: "govuk-tag--blue" } } %}
+{% set noStatus = { text: "" } %}
+
 {% block content %}
 <div class="govuk-grid-row">
-  <div class="govuk-grid-column-full">
-    <span class="govuk-caption-l">URN: {{ project.urn }}</span>
-    <h1 class="govuk-heading-xl">{{ project.schoolName }}</h1>
-  </div>
-</div>
-
-<div class="govuk-grid-row">
   <div class="govuk-grid-column-two-thirds">
+    <span class="govuk-caption-l">URN: {{ project.urn }}</span>
+    <h1 class="govuk-heading-xl govuk-!-margin-bottom-4">{{ project.schoolName }}</h1>
+
+    {% if decided %}
+      {% set approvedHtml %}
+        <h3 class="govuk-notification-banner__heading">Project approved</h3>
+        <p class="govuk-body">This project was approved and moved to Complete conversions transfers and changes on {{ movedDate }}.</p>
+        <p class="govuk-body">You cannot make changes to this project in Prepare.</p>
+      {% endset %}
+      {{ govukNotificationBanner({ titleText: "Important", html: approvedHtml }) }}
+    {% endif %}
+
     <p class="govuk-body govuk-!-margin-bottom-1">Route: {{ project.route }}</p>
     <p class="govuk-body">Project owner: <strong>{{ project.owner }}</strong></p>
     <p class="govuk-body">
@@ -22,28 +36,92 @@
         {{ govukTag({ text: "Pre-decision", classes: "govuk-tag--yellow" }) }}
       {% endif %}
     </p>
+  </div>
+</div>
 
-    <h2 class="govuk-heading-m govuk-!-margin-top-6">About the project</h2>
+<nav class="app-sub-nav" aria-label="Project">
+  <ul class="app-sub-nav__list">
+    <li class="app-sub-nav__item app-sub-nav__item--current">
+      <a class="govuk-link govuk-link--no-visited-state app-sub-nav__link" href="/prepare/project" aria-current="page">Project details</a>
+    </li>
+    <li class="app-sub-nav__item"><a class="govuk-link govuk-link--no-visited-state app-sub-nav__link" href="#">Annex B form</a></li>
+    <li class="app-sub-nav__item"><a class="govuk-link govuk-link--no-visited-state app-sub-nav__link" href="{{ '/prepare/decision-recorded' if decided else '/prepare/decision' }}">Decision</a></li>
+    <li class="app-sub-nav__item"><a class="govuk-link govuk-link--no-visited-state app-sub-nav__link" href="#">Project notes</a></li>
+    <li class="app-sub-nav__item"><a class="govuk-link govuk-link--no-visited-state app-sub-nav__link" href="#">School improvement plans</a></li>
+    <li class="app-sub-nav__item"><a class="govuk-link govuk-link--no-visited-state app-sub-nav__link" href="#">Conversion date history</a></li>
+  </ul>
+</nav>
+
+<div class="govuk-grid-row">
+  <div class="govuk-grid-column-two-thirds">
+    <h2 class="govuk-heading-l">Prepare a project document</h2>
+    <p class="govuk-body">These steps will help you create a document to prepare for the proposed decision date, and record things like when the LA (local authority) information template was sent.</p>
+    <p class="govuk-body govuk-!-margin-bottom-8">You can complete them in any order.</p>
+
+    <h3 class="govuk-heading-m">Proposed decision and conversion dates</h3>
     {{ govukTaskList({
-      idPrefix: "about",
+      idPrefix: "dates",
+      classes: "govuk-!-margin-bottom-8",
       items: [
-        { title: { text: "Project details" }, href: "#", status: { text: "Completed" } },
-        { title: { text: "School application form" }, href: "#", status: { text: "Completed" } }
+        { title: { text: "Confirm project dates" }, href: "#", status: inProgress }
       ]
     }) }}
 
-    <h2 class="govuk-heading-m">Contact details</h2>
-    {{ govukTaskList({ idPrefix: "contacts", items: contactItems }) }}
-
-    <h2 class="govuk-heading-m">Decision</h2>
+    <h3 class="govuk-heading-m">Add school information</h3>
     {{ govukTaskList({
-      idPrefix: "decision",
+      idPrefix: "school",
+      classes: "govuk-!-margin-bottom-8",
+      items: [
+        { title: { text: "School overview" }, href: "#", status: notStarted },
+        { title: { text: "Budget" }, href: "#", status: notStarted },
+        { title: { text: "Pupil forecasts" }, href: "#", status: noStatus },
+        { title: { text: "Conversion details" }, href: "#", status: inProgress },
+        { title: { text: "Public Sector Equality Duty" }, href: "#", status: notStarted }
+      ]
+    }) }}
+
+    <h3 class="govuk-heading-m">Financials</h3>
+    {{ govukTaskList({
+      idPrefix: "financials",
+      classes: "govuk-!-margin-bottom-8",
       items: [
         {
-          title: { text: "Record a decision" },
-          href: "/prepare/decision-recorded" if decided else "/prepare/decision",
-          status: { text: "Completed" } if decided else { tag: { text: "Not started", classes: "govuk-tag--grey" } }
+          title: { text: "Financial Health Assessment" },
+          href: "#",
+          hint: { text: "A financial health assessment cannot be requested at this time as the decision date is in less than 15 days. If you need an urgent financial health assessment, please contact the Directorate Support Team (DST) for the trust's home region" },
+          status: notStarted
         }
+      ]
+    }) }}
+
+    <h3 class="govuk-heading-m">Give a case for academisation</h3>
+    {{ govukTaskList({
+      idPrefix: "case",
+      classes: "govuk-!-margin-bottom-8",
+      items: [
+        { title: { text: "Rationale" }, href: "#", status: notStarted },
+        { title: { text: "Risks and issues" }, href: "#", status: notStarted }
+      ]
+    }) }}
+
+    <h3 class="govuk-heading-m">Say when the LA information template was sent</h3>
+    {{ govukTaskList({
+      idPrefix: "la-template",
+      classes: "govuk-!-margin-bottom-8",
+      items: [
+        { title: { text: "LA information template sent date" }, href: "#", status: notStarted }
+      ]
+    }) }}
+
+    <h3 class="govuk-heading-m">Contact details</h3>
+    {{ govukTaskList({ idPrefix: "contacts", classes: "govuk-!-margin-bottom-8", items: contactItems }) }}
+
+    <h3 class="govuk-heading-m">Performance data</h3>
+    {{ govukTaskList({
+      idPrefix: "performance",
+      items: [
+        { title: { text: "Ofsted information (opens in a new tab)" }, href: "#", status: noStatus },
+        { title: { text: "Key stage 2 performance tables" }, href: "#", status: noStatus }
       ]
     }) }}
   </div>

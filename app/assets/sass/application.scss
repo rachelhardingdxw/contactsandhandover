@@ -147,3 +147,43 @@
   padding: 20px;
   margin-bottom: 30px;
 }
+
+// Project sub-navigation in Prepare (Project details, Annex B form, Decision...)
+.app-sub-nav {
+  border-bottom: 1px solid #b1b4b6;
+  margin-top: 15px;
+  margin-bottom: 30px;
+}
+
+.app-sub-nav__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 15px;
+}
+
+.app-sub-nav__link {
+  display: inline-block;
+  padding: 10px 0 8px;
+  font-weight: 700;
+  font-size: 16px;
+  line-height: 1.25;
+  text-decoration: none;
+}
+
+.app-sub-nav__link:hover {
+  text-decoration: underline;
+}
+
+.app-sub-nav__item--current .app-sub-nav__link {
+  color: #0b0c0c;
+  padding-bottom: 5px;
+  border-bottom: 3px solid #0b0c0c;
+}
+
+// Keep task list status tags on one line, as in Prepare
+.govuk-task-list__status .govuk-tag {
+  white-space: nowrap;
+}

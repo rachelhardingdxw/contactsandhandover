@@ -173,7 +173,8 @@ router.get('/prepare/project', (req, res) => {
     if (hint) item.hint = { text: hint }
     return item
   })
-  res.render('prepare/project', { contactItems, decided: data.decision === 'approved' })
+  const movedDate = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
+  res.render('prepare/project', { contactItems, movedDate, decided: data.decision === 'approved' })
 })
 
 // Start a contact task
@@ -295,6 +296,22 @@ router.get('/prepare/decision-recorded', (req, res) => res.render('prepare/decis
 // Projects to hand over (current design)
 router.get('/complete/projects-to-hand-over', (req, res) => {
   const data = req.session.data
+  const search = String(req.query.search || '').trim()
+
+  // Search by URN (or school name). Bradford Moor is always findable by search,
+  // even if the decision hasn't been recorded in this session, so researchers can jump straight in.
+  if (search) {
+    const term = search.toLowerCase()
+    const matches = (name, urn) => urn === search || (term.length > 2 && (urn.includes(term) || name.toLowerCase().includes(term)))
+    return res.render('complete/projects-to-hand-over', {
+      search,
+      others: OTHER_PROJECTS.filter((p) => matches(p[0], p[1])),
+      showOurs: !data.handedOver && matches(PROJECT.schoolName, PROJECT.urn),
+      started: draftStarted(data),
+      saved: false
+    })
+  }
+
   res.render('complete/projects-to-hand-over', {
     others: OTHER_PROJECTS,
     showOurs: data.decision === 'approved' && !data.handedOver,

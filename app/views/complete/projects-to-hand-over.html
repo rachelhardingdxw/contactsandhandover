@@ -32,8 +32,8 @@
 <div class="govuk-grid-row">
   <div class="govuk-grid-column-two-thirds">
     <div class="govuk-inset-text">
-      <form method="get" action="#">
-        {{ govukInput({ label: { text: "Search for project to be handed over:" }, id: "search", name: "search", classes: "govuk-input--width-20", attributes: { placeholder: "Search by URN" } }) }}
+      <form method="get" action="/complete/projects-to-hand-over" novalidate>
+        {{ govukInput({ label: { text: "Search for project to be handed over:" }, id: "search", name: "search", value: search, classes: "govuk-input--width-20", attributes: { placeholder: "Search by URN" } }) }}
         {{ govukButton({ text: "Search", classes: "govuk-!-margin-bottom-0" }) }}
       </form>
     </div>
@@ -67,6 +67,16 @@
   ]]) %}
 {% endfor %}
 
+{% if search %}
+  {% set resultCount = rows.length %}
+  <h2 class="govuk-heading-m" aria-live="polite">{{ resultCount }} {{ "result" if resultCount == 1 else "results" }} for ‘{{ search }}’</h2>
+  <p class="govuk-body"><a class="govuk-link" href="/complete/projects-to-hand-over">Clear search</a></p>
+{% endif %}
+
+{% if search and not rows.length %}
+  <p class="govuk-body">There are no projects to hand over that match your search.</p>
+  <p class="govuk-body">Check the URN and try again. The project may not have been approved in Prepare yet, or it may already have been handed over.</p>
+{% else %}
 {{ govukTable({
   head: [
     { text: "School or academy" },
@@ -80,8 +90,11 @@
   rows: rows
 }) }}
 
+{% if not search %}
 {{ govukPagination({
   items: [ { number: 1, current: true, href: "#" }, { number: 2, href: "#" } ],
   next: { href: "#" }
 }) }}
+{% endif %}
+{% endif %}
 {% endblock %}
