@@ -4,6 +4,12 @@
 {% set navActive = "conversions" %}
 {% set backLink = "/prepare/project" %}
 
+{#
+  Matches Figma "Concept for adding contact details into Prepare task list".
+  Trust and school: contact one, contact two (optional), and contact 3 (optional) in a details component.
+  Local authority, solicitor and diocese: one contact.
+#}
+
 {% block content %}
 <div class="govuk-grid-row">
   <div class="govuk-grid-column-two-thirds">
@@ -12,28 +18,23 @@
       <span class="govuk-caption-l">{{ project.schoolName }}</span>
       <h1 class="govuk-heading-l">Add a contact for {{ orgs[org].label }}</h1>
 
-      {% if prefilledFrom %}
-        <p class="govuk-body">Contact details from {{ prefilledFrom }} have been used below. Check they are correct before you continue. Change them if you need to.</p>
+      {% if prefilledFrom or orgs[org].multiple %}
+        <p class="govuk-body">If contact details are available from a related project they have been used below. Check if they are correct before you continue. Change them if you need to. If there are no contact details, enter them manually.</p>
       {% endif %}
 
-      {{ govukInput({ label: { text: "Full name", classes: "govuk-label--s" }, id: "contact-name", name: org + "-name", value: data[org + "-name"], autocomplete: "name", spellcheck: false, errorMessage: { text: errors["contact-name"] } if errors and errors["contact-name"] }) }}
+      {% if orgs[org].multiple %}
+        <h2 class="govuk-heading-m">Contact one</h2>
+        {% set n = 1 %}{% include "prepare/_contact-fields.html" %}
 
-      {{ govukInput({ label: { text: "Job title", classes: "govuk-label--s" }, id: "contact-job", name: org + "-job", value: data[org + "-job"], autocomplete: "organization-title", errorMessage: { text: errors["contact-job"] } if errors and errors["contact-job"] }) }}
+        <h2 class="govuk-heading-m govuk-!-margin-top-8">Contact two (optional)</h2>
+        {% set n = 2 %}{% include "prepare/_contact-fields.html" %}
 
-      {{ govukInput({ label: { text: "Email", classes: "govuk-label--s" }, hint: { text: "This must be the person’s work email address, or address at the school, academy or trust their role is relevant to." }, id: "contact-email", name: org + "-email", type: "email", value: data[org + "-email"], autocomplete: "email", spellcheck: false, errorMessage: { text: errors["contact-email"] } if errors and errors["contact-email"] }) }}
-
-      {{ govukInput({ label: { text: "Phone (optional)", classes: "govuk-label--s" }, id: "contact-phone", name: org + "-phone", type: "tel", value: data[org + "-phone"], autocomplete: "tel", classes: "govuk-input--width-20", errorMessage: { text: errors["contact-phone"] } if errors and errors["contact-phone"] }) }}
-
-      {{ govukRadios({
-        idPrefix: "contact-primary",
-        name: org + "-primary",
-        classes: "govuk-radios--inline",
-        value: data[org + "-primary"],
-        fieldset: { legend: { text: "Is this person the primary project contact for the organisation?", classes: "govuk-fieldset__legend--s" } },
-        hint: { text: "A primary project contact is the person you most often need to get in touch with if you have any questions about the project." },
-        errorMessage: { text: errors["contact-primary"] } if errors and errors["contact-primary"],
-        items: [ { value: "yes", text: "Yes" }, { value: "no", text: "No" } ]
-      }) }}
+        {% set n = 3 %}
+        {% set contact3Html %}{% include "prepare/_contact-fields.html" %}{% endset %}
+        {{ govukDetails({ summaryText: "Contact 3 (optional)", html: contact3Html, open: contact3Open }) }}
+      {% else %}
+        {% set n = 1 %}{% include "prepare/_contact-fields.html" %}
+      {% endif %}
 
       <div class="govuk-button-group">
         {{ govukButton({ text: "Save and return" }) }}

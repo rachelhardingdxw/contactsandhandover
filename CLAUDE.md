@@ -27,9 +27,14 @@ Values in a URL query string are saved to the session, so scenario links work
 ## Design decisions to keep
 
 - Contacts are collected in Prepare (task list "Contact details": trust, school,
-  local authority, solicitor, diocese). Trust and school pre-fill from a previous
-  application; LA, solicitor and diocese start with "Find a contact from another
-  project" (URN). Every contact has "I cannot add a contact" with a reason.
+  local authority, solicitor, diocese). The school pre-fills from a previous
+  application; trust, LA, solicitor and diocese start with "Find a contact from another
+  project" (URN), which pre-fills the next page (the trust gets two contacts). Every contact has "I cannot add a contact" with a reason.
+- Trust and school take up to 3 contacts: "Contact one", "Contact two (optional)" and
+  "Contact 3 (optional)" inside a details component (closed unless it has data or errors).
+  Contact one keeps keys like `trust-name`; others use `trust-2-name`, `trust-3-name`.
+  Optional contacts are only validated once something is entered. LA, solicitor and
+  diocese take one contact. Fields: `app/views/prepare/_contact-fields.html`.
 - Decision recorded page uses a success notification banner (not a panel) because the
   journey continues; inset text warns it can take up to a minute; the start button
   opens Complete in a new tab and says "(opens in new tab)".
@@ -42,7 +47,8 @@ Values in a URL query string are saved to the session, so scenario links work
   Negative answers open a reason box (conditional reveal). "Anything else" is optional.
 - Every handover question has Continue plus a secondary button "Save and come back later",
   which saves without validating and returns to the list with a one-time success banner.
-  The list then shows "Continue handover". Resuming goes to the first unanswered question.
+  The list then shows "Continue handover", which skips "Check you have the right project"
+  and goes straight to the first unanswered question.
 - Check answers: project details from Prepare are read-only; handover answers and
   contacts have Change links; a missing contact shows its reason and "Add contact".
   Changing RCS from No to Yes routes back through handover details.

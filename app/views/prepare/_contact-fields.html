@@ -1,0 +1,25 @@
+{#
+  One contact's fields. Set before including:
+    n – 1, 2 or 3 (contact one keeps the original keys, like "trust-name")
+#}
+{% set key = org + "-" if n == 1 else org + "-" + n + "-" %}
+{% set idp = "contact-" if n == 1 else "contact-" + n + "-" %}
+{% set errs = errors or {} %}
+
+{{ govukInput({ label: { text: "Full name", classes: "govuk-label--s" }, id: idp + "name", name: key + "name", value: data[key + "name"], autocomplete: "off", spellcheck: false, errorMessage: { text: errs[idp + "name"] } if errs[idp + "name"] }) }}
+
+{{ govukInput({ label: { text: "Job title", classes: "govuk-label--s" }, id: idp + "job", name: key + "job", value: data[key + "job"], autocomplete: "off", errorMessage: { text: errs[idp + "job"] } if errs[idp + "job"] }) }}
+
+{{ govukInput({ label: { text: "Email", classes: "govuk-label--s" }, hint: { text: "This must be the person’s work email address, or address at the school, academy or trust their role is relevant to." }, id: idp + "email", name: key + "email", type: "email", value: data[key + "email"], autocomplete: "off", spellcheck: false, errorMessage: { text: errs[idp + "email"] } if errs[idp + "email"] }) }}
+
+{{ govukInput({ label: { text: "Phone (optional)", classes: "govuk-label--s" }, id: idp + "phone", name: key + "phone", type: "tel", value: data[key + "phone"], autocomplete: "off", classes: "govuk-input--width-20", errorMessage: { text: errs[idp + "phone"] } if errs[idp + "phone"] }) }}
+
+{{ govukRadios({
+  idPrefix: idp + "primary",
+  name: key + "primary",
+  value: data[key + "primary"],
+  fieldset: { legend: { text: "Is this person the primary project contact for the organisation?", classes: "govuk-fieldset__legend--s" } },
+  hint: { text: "A primary project contact is the person you most often need to get in touch with if you have any questions about the project." },
+  errorMessage: { text: errs[idp + "primary"] } if errs[idp + "primary"],
+  items: [ { value: "yes", text: "Yes" }, { value: "no", text: "No" } ]
+}) }}

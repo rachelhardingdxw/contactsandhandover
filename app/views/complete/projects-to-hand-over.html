@@ -52,7 +52,7 @@
     { text: "Dec 2026" },
     { text: project.decisionDate },
     { text: project.type },
-    { html: '<a class="govuk-link" href="/complete/handover/check-project">' + ("Continue handover" if started else "Add handover details") + '<span class="govuk-visually-hidden"> for ' + project.schoolName + '</span></a>' }
+    { html: '<a class="govuk-link" href="' + ("/complete/handover/continue" if started else "/complete/handover/check-project") + '">' + ("Continue handover" if started else "Add handover details") + '<span class="govuk-visually-hidden"> for ' + project.schoolName + '</span></a>' }
   ]]) %}
 {% endif %}
 {% for p in others %}

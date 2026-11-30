@@ -48,7 +48,10 @@
       {% set status = data[org + "-status"] %}
       {% if status != "not-needed" %}
         {% if status == "completed" %}
-          {% set valueHtml = (data[org + "-name"] | escape) + "<br>" + (data[org + "-job"] | escape) + (" (primary contact)" if data[org + "-primary"] == "yes" else "") + "<br>" + (data[org + "-email"] | escape) %}
+          {% set valueHtml = "" %}
+          {% for c in contactsFor(org) %}
+            {% set valueHtml = valueHtml + ('<p class="govuk-body">' if loop.length > 1 else "") + (c.name | escape) + "<br>" + (c.job | escape) + (" (primary contact)" if c.primary == "yes" else "") + "<br>" + (c.email | escape) + ("<br>" + (c.phone | escape) if c.phone else "") + ("</p>" if loop.length > 1 else "") %}
+          {% endfor %}
           {% set actionText = "Change" %}
         {% elif status == "cannot-add" %}
           {% set valueHtml = "Contact details not added yet<br><strong>Reason:</strong> " + (data[org + "-reason"] | escape) %}

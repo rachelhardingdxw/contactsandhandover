@@ -17,7 +17,7 @@ npm run dev
 Then open http://localhost:3000. The start page lists the start points and has
 **scenario settings** for research sessions:
 
-- whether trust and school contacts are available from a previous application
+- whether school contacts are available from a previous application
 - whether Complete is ready after the wait, or shows the "taking longer than usual" page
 - how many seconds the holding page shows (the live service takes 5 to 60 seconds)
 
@@ -30,8 +30,8 @@ Use **Clear all prototype data** on the start page to reset between participants
 | Page | URL |
 | --- | --- |
 | Project task list, with the Contact details section | `/prepare/project` |
-| Add a contact (trust and school pre-fill from a previous application) | `/prepare/contacts/:org/details` |
-| Find a contact from another project (local authority, solicitor, diocese) | `/prepare/contacts/:org/find` |
+| Add a contact (school pre-fills from a previous application; trust and school take up to 3 contacts) | `/prepare/contacts/:org/details` |
+| Find a contact from another project (trust, local authority, solicitor, diocese) | `/prepare/contacts/:org/find` |
 | Do you need to include a contact for a diocese? | `/prepare/contacts/diocese/diocese-needed` |
 | Why are you not able to add a contact? | `/prepare/contacts/:org/cannot-add` |
 | Record a decision (simplified to one page) | `/prepare/decision` |
@@ -45,7 +45,7 @@ Any 6-digit URN works on the "find a contact" page.
 | Page | URL |
 | --- | --- |
 | Projects to handover (current design) | `/complete/projects-to-hand-over` |
-| Check you have the right project (entry from the list) | `/complete/handover/check-project` |
+| Check you have the right project (starting a handover from the list; "Continue handover" skips it) | `/complete/handover/check-project` |
 | Holding page while the project is created | `/complete/handover/setting-up` |
 | Timeout – taking longer than usual | `/complete/handover/taking-longer` |
 | 02 Will RCS manage this project? | `/complete/handover/rcs` |

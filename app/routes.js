@@ -25,8 +25,9 @@ const PROJECT = {
 }
 
 const ORGS = {
-  trust: { label: 'the trust', heading: 'Trust', start: 'details' },
-  school: { label: 'the school', heading: 'School', start: 'details' },
+  // multiple: up to 3 contacts (contact one, contact two (optional), contact 3 (optional))
+  trust: { label: 'the trust', heading: 'Trust', start: 'find', multiple: true },
+  school: { label: 'the school', heading: 'School', start: 'details', multiple: true },
   la: { label: 'the local authority', heading: 'Local authority', start: 'find' },
   solicitor: { label: 'the solicitor', heading: 'Solicitor', start: 'find' },
   diocese: { label: 'the diocese', heading: 'Diocese', start: 'diocese-needed' }
@@ -39,6 +40,26 @@ const PREFILL = {
   la: { name: 'Lucy Packer', job: 'Head of planning', email: 'L.Packer@example.local.uk' },
   solicitor: { name: 'Claudia Pena', job: 'Solicitor', email: 'C.Pena@example.sch.uk' },
   diocese: { name: 'Caden Murley', job: 'Diocese manager', email: 'C.Murley@example.church.uk' }
+}
+
+// Second contacts from a previous application or related project (trust and school only)
+const PREFILL_2 = {
+  trust: { name: 'Amira Khan', job: 'Chief financial officer', email: 'A.Khan@example.sch.uk' },
+  school: { name: 'Tom Curry', job: 'School business manager', email: 'T.Curry@example.sch.uk' }
+}
+
+const CONTACT_WORDS = { 2: 'contact two', 3: 'contact 3' }
+const CONTACT_FIELDS = ['name', 'job', 'email', 'phone', 'primary']
+
+// Contacts entered for an organisation, as [{ n, name, job, email, phone, primary }]
+function contactsFor (data, org) {
+  const ns = ORGS[org] && ORGS[org].multiple ? [1, 2, 3] : [1]
+  return ns.map((n) => {
+    const key = n === 1 ? org + '-' : org + '-' + n + '-'
+    const c = { n }
+    CONTACT_FIELDS.forEach((f) => { c[f] = data[key + f] })
+    return c
+  }).filter((c) => !blank(c.name))
 }
 
 const OTHER_PROJECTS = [
@@ -58,6 +79,7 @@ const OTHER_PROJECTS = [
 router.use((req, res, next) => {
   res.locals.project = PROJECT
   res.locals.orgs = ORGS
+  res.locals.contactsFor = (org) => contactsFor(req.session.data, org)
   next()
 })
 
@@ -127,15 +149,25 @@ function validateSharePoint (data) {
   return { errors: e, count: Object.keys(e).length }
 }
 
+function validateOneContact (data, org, n, e) {
+  const key = n === 1 ? org + '-' : org + '-' + n + '-'
+  const id = n === 1 ? 'contact-' : 'contact-' + n + '-'
+  const v = (f) => data[key + f]
+  const forWho = n === 1 ? '' : ' for ' + CONTACT_WORDS[n]
+  // Optional contacts are only checked once something has been entered
+  if (n > 1 && CONTACT_FIELDS.every((f) => blank(v(f)))) return
+  if (blank(v('name'))) e[id + 'name'] = 'Enter a full name' + forWho
+  if (blank(v('job'))) e[id + 'job'] = 'Enter a job title' + forWho
+  if (blank(v('email'))) e[id + 'email'] = 'Enter an email address' + forWho
+  else if (!isEmail(v('email'))) e[id + 'email'] = 'Enter an email address in the correct format, like name@example.com'
+  if (!blank(v('phone')) && !/^[0-9+()\s-]{10,20}$/.test(String(v('phone')))) e[id + 'phone'] = 'Enter a phone number, like 01632 960 001 or 07700 900 982'
+  if (blank(v('primary'))) e[id + 'primary'] = 'Select yes if ' + (n === 1 ? 'this person' : CONTACT_WORDS[n]) + ' is the primary project contact for the organisation'
+}
+
 function validateContact (data, org) {
   const e = {}
-  const v = (f) => data[org + '-' + f]
-  if (blank(v('name'))) e['contact-name'] = 'Enter a full name'
-  if (blank(v('job'))) e['contact-job'] = 'Enter a job title'
-  if (blank(v('email'))) e['contact-email'] = 'Enter an email address'
-  else if (!isEmail(v('email'))) e['contact-email'] = 'Enter an email address in the correct format, like name@example.com'
-  if (!blank(v('phone')) && !/^[0-9+()\s-]{10,20}$/.test(String(v('phone')))) e['contact-phone'] = 'Enter a phone number, like 01632 960 001 or 07700 900 982'
-  if (blank(v('primary'))) e['contact-primary'] = 'Select yes if this person is the primary project contact for the organisation'
+  const ns = ORGS[org] && ORGS[org].multiple ? [1, 2, 3] : [1]
+  ns.forEach((n) => validateOneContact(data, org, n, e))
   return { errors: e, count: Object.keys(e).length }
 }
 
@@ -162,7 +194,7 @@ router.get('/prepare/project', (req, res) => {
     let hint
     if (s === 'cannot-add') hint = 'Contact not added: ' + data[org + '-reason']
     else if (s === 'not-needed') hint = 'Not needed for this school'
-    else if (s === 'completed') hint = data[org + '-name'] + ', ' + data[org + '-job']
+    else if (s === 'completed') hint = contactsFor(data, org).map((c) => c.name + ', ' + c.job).join('; ')
     const item = {
       title: { text: ORGS[org].heading },
       href: '/prepare/contacts/' + org,
@@ -225,13 +257,21 @@ router.post('/prepare/contacts/:org/find', (req, res) => {
 // Add a contact (pre-filled where details are available)
 function contactPrefill (data, org) {
   if (!blank(data[org + '-name'])) return { prefilledFrom: null }
-  const fromPrevious = (org === 'trust' || org === 'school') && data['previous-contacts'] !== 'no'
+  // The school pre-fills from a previous application; the trust, LA, solicitor and diocese
+  // pre-fill after "Find a contact from another project"
+  const fromPrevious = org === 'school' && data['previous-contacts'] !== 'no'
   const fromOther = data[org + '-source'] === 'other-project'
   if (fromPrevious || fromOther) {
     const p = PREFILL[org]
     data[org + '-name'] = p.name
     data[org + '-job'] = p.job
     data[org + '-email'] = p.email
+    const p2 = PREFILL_2[org]
+    if (p2 && blank(data[org + '-2-name'])) {
+      data[org + '-2-name'] = p2.name
+      data[org + '-2-job'] = p2.job
+      data[org + '-2-email'] = p2.email
+    }
     return { prefilledFrom: fromOther ? 'another project' : 'a previous application' }
   }
   return { prefilledFrom: null }
@@ -242,14 +282,17 @@ router.get('/prepare/contacts/:org/details', (req, res) => {
   const data = req.session.data
   if (req.query.manual) { data[org + '-source'] = 'manual' }
   const { prefilledFrom } = contactPrefill(data, org)
-  res.render('prepare/contact-details', { org, prefilledFrom, data })
+  res.render('prepare/contact-details', { org, prefilledFrom, data, contact3Open: !blank(data[org + '-3-name']) })
 })
 
 router.post('/prepare/contacts/:org/details', (req, res) => {
   const org = req.params.org
   const data = req.session.data
   const { errors, count } = validateContact(data, org)
-  if (count) return res.render('prepare/contact-details', { org, errors, errorList: toErrorList(errors) })
+  if (count) {
+    const contact3Open = Object.keys(errors).some((k) => k.startsWith('contact-3-')) || !blank(data[org + '-3-name'])
+    return res.render('prepare/contact-details', { org, errors, errorList: toErrorList(errors), contact3Open })
+  }
   data[org + '-status'] = 'completed'
   data[org + '-reason'] = ''
   res.redirect('/prepare/project')
@@ -320,7 +363,12 @@ router.get('/complete/projects-to-hand-over', (req, res) => {
   })
 })
 
-// Check you have the right project (only when coming from the list)
+// Continue handover: skip the check page and resume at the first unanswered question
+router.get('/complete/handover/continue', (req, res) => {
+  res.redirect('/complete/handover/' + firstUnanswered(req.session.data))
+})
+
+// Check you have the right project (only when starting a handover from the list)
 router.get('/complete/handover/check-project', (req, res) => res.render('complete/check-project'))
 
 router.post('/complete/handover/check-project', (req, res) => {
