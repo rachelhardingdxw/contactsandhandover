@@ -105,8 +105,13 @@ const blank = (v) => v === undefined || v === null || String(v).trim() === ''
 const isEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v).trim())
 const isSharePoint = (v) => /^(https?:\/\/)?[a-z0-9-]+\.sharepoint\.com\/\S*/i.test(String(v).trim())
 
+// The same message can appear on more than one field (primary contact);
+// list it once in the error summary, linking to the first field
 function toErrorList (errors) {
-  return Object.keys(errors).map((key) => ({ text: errors[key], href: '#' + key }))
+  const seen = new Set()
+  return Object.keys(errors)
+    .filter((key) => !seen.has(errors[key]) && seen.add(errors[key]))
+    .map((key) => ({ text: errors[key], href: '#' + key }))
 }
 
 function contactStatus (data, org) {
@@ -182,6 +187,14 @@ function validateContact (data, org) {
   const e = {}
   const ns = ORGS[org] && ORGS[org].multiple ? [1, 2, 3] : [1]
   ns.forEach((n) => validateOneContact(data, org, n, e))
+  // Only one contact for an organisation can be the primary contact.
+  // Show the error on every contact answered "Yes" rather than picking one.
+  const primaries = ns.filter((n) => data[(n === 1 ? org + '-' : org + '-' + n + '-') + 'primary'] === 'yes')
+  if (primaries.length > 1) {
+    primaries.forEach((n) => {
+      e[(n === 1 ? 'contact-' : 'contact-' + n + '-') + 'primary'] = 'Invalid selection of Primary Contact, only one contact can be Primary'
+    })
+  }
   return { errors: e, count: Object.keys(e).length }
 }
 
