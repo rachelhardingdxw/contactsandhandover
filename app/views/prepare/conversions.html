@@ -1,0 +1,112 @@
+{% extends "layouts/prepare.html" %}
+{% set pageName = "Conversion projects" %}
+{% set navActive = "conversions" %}
+
+{#
+  Matches Figma "prepare landing" (Prepare flow, Iteration 1): the live Prepare conversions list.
+  "Return to your projects in Prepare" on the Complete confirmation page lands here.
+#}
+
+{% macro emptyTag(text) -%}
+  <strong class="app-tag-empty">{{ text }}</strong>
+{%- endmacro %}
+
+{% macro checkboxSection(name, items, selected) %}
+  {% set boxes = [] %}
+  {% for item in items %}
+    {% set boxes = boxes.concat([{ value: item, text: item, checked: item in selected }]) %}
+  {% endfor %}
+  {{ govukCheckboxes({ name: name, classes: "govuk-checkboxes--small", fieldset: { legend: { text: "Filter", classes: "govuk-visually-hidden" } }, items: boxes }) }}
+{% endmacro %}
+
+{% set statusClass = { "Pre-decision": "govuk-tag--yellow", "Approved": "govuk-tag--green", "Declined": "govuk-tag--red", "Deferred": "govuk-tag--grey" } %}
+
+{% block content %}
+<div class="govuk-grid-row">
+  <div class="govuk-grid-column-two-thirds">
+    <h1 class="govuk-heading-xl govuk-!-margin-bottom-4">Conversion projects</h1>
+    <p class="govuk-body-l">Find and manage existing conversion projects or create a new one.</p>
+    {{ govukButton({ text: "Create a new conversion", href: "#" }) }}
+  </div>
+</div>
+
+<div class="govuk-grid-row">
+  <div class="govuk-grid-column-one-third">
+    <form method="get" action="/prepare/conversions" class="app-filter" novalidate>
+      <div class="app-filter__header">
+        <h2 class="govuk-heading-m govuk-!-margin-bottom-0">Filter</h2>
+      </div>
+      <div class="app-filter__content">
+        {{ govukButton({ text: "Apply filters", classes: "govuk-!-margin-bottom-6" }) }}
+
+        {{ govukInput({
+          id: "prepare-search",
+          name: "prepare-search",
+          value: filters.search,
+          label: { text: "Search for projects", classes: "govuk-label--s" },
+          hint: { text: "You can search by school name, academy name, trust name or URN." },
+          spellcheck: false
+        }) }}
+
+        {{ govukAccordion({
+          id: "prepare-filters",
+          headingLevel: 3,
+          classes: "app-filter__accordion",
+          items: [
+            { heading: { text: "Assigned to" }, content: { html: checkboxSection("filter-assigned", options.assigned, filters.assigned) }, expanded: filters.assigned.length > 0 },
+            { heading: { text: "Region" }, content: { html: checkboxSection("filter-region", options.region, filters.region) }, expanded: filters.region.length > 0 },
+            { heading: { text: "Local Authority" }, content: { html: checkboxSection("filter-la", options.la, filters.la) }, expanded: filters.la.length > 0 },
+            { heading: { text: "Project Status" }, content: { html: checkboxSection("filter-status", options.status, filters.status) }, expanded: filters.status.length > 0 },
+            { heading: { text: "Proposed decision date" }, content: { html: '<p class="govuk-body-s">Not available in this prototype.</p>' } }
+          ]
+        }) }}
+
+        {{ govukButton({ text: "Apply filters", classes: "govuk-!-margin-bottom-0" }) }}
+        {% if filtering %}
+          <p class="govuk-body govuk-!-margin-top-4 govuk-!-margin-bottom-0"><a class="govuk-link" href="/prepare/conversions">Clear filters</a></p>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+
+  <div class="govuk-grid-column-two-thirds">
+    <h2 class="govuk-heading-l govuk-!-margin-bottom-4">{{ projects.length if filtering else "700" }} project{{ "" if projects.length == 1 and filtering else "s" }} found</h2>
+    {{ govukButton({ text: "Download as a spreadsheet", classes: "govuk-button--secondary", href: "#" }) }}
+    <p class="govuk-body govuk-!-margin-bottom-2"><strong>Sorted by:</strong> Project created date</p>
+
+    {% if not projects.length %}
+      <p class="govuk-body">There are no projects that match your search or filters. Try searching again or <a class="govuk-link" href="/prepare/conversions">clear the filters</a>.</p>
+    {% endif %}
+
+    <ul class="govuk-list app-project-list">
+      {% for p in projects %}
+        <li class="app-project-list__item">
+          <h3 class="govuk-heading-s govuk-!-margin-bottom-2">
+            <a class="govuk-link" href="{{ '/prepare/project' if p.ours else '#' }}">{{ p.name }}</a>
+          </h3>
+          <p class="govuk-body-s govuk-!-margin-bottom-1"><strong>URN:</strong> {{ p.urn }}</p>
+          <p class="govuk-body-s govuk-!-margin-bottom-1"><strong>Local authority:</strong> {{ p.la }}</p>
+          <p class="govuk-body-s govuk-!-margin-bottom-1"><strong>Region:</strong> {{ p.region }}</p>
+          <p class="govuk-body-s govuk-!-margin-bottom-1"><strong>Incoming trust:</strong> {{ p.trust if p.trust else emptyTag("Empty") }}</p>
+          <p class="govuk-body-s govuk-!-margin-bottom-1"><strong>Proposed decision date:</strong> {{ p.decisionDate if p.decisionDate else emptyTag("Unconfirmed") }}</p>
+          <p class="govuk-body-s govuk-!-margin-bottom-1"><strong>Route:</strong> {{ p.route }}</p>
+          <p class="govuk-body-s govuk-!-margin-bottom-2"><strong>Assigned to:</strong> {{ p.assigned if p.assigned else emptyTag("Unassigned") }}</p>
+          {{ govukTag({ text: p.status, classes: statusClass[p.status] }) }}
+        </li>
+      {% endfor %}
+    </ul>
+
+    {% if not filtering %}
+      {{ govukPagination({
+        next: { href: "#" },
+        items: [
+          { number: 1, href: "/prepare/conversions", current: true },
+          { number: 2, href: "#" },
+          { ellipsis: true },
+          { number: 70, href: "#" }
+        ]
+      }) }}
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

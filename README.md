@@ -34,7 +34,9 @@ Use **Clear all prototype data** on the start page to reset between participants
 | Find a contact from another project (trust, local authority, solicitor, diocese) | `/prepare/contacts/:org/find` |
 | Do you need to include a contact for a diocese? | `/prepare/contacts/diocese/diocese-needed` |
 | Why are you not able to add a contact? | `/prepare/contacts/:org/cannot-add` |
-| Record a decision (simplified to one page) | `/prepare/decision` |
+| Prepare conversion projects (landing; search and filters work on example projects) | `/prepare/conversions` |
+| Start Prepare again (pre-decision, keeps scenario settings) | `/prepare/start` |
+| Record a decision (simplified to one page; blocked until every contact task is done) | `/prepare/decision` |
 | Decision recorded – opens Complete in a new tab | `/prepare/decision-recorded` |
 
 `:org` is one of `trust`, `school`, `la`, `solicitor`, `diocese`.

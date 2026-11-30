@@ -35,6 +35,14 @@ Values in a URL query string are saved to the session, so scenario links work
   Contact one keeps keys like `trust-name`; others use `trust-2-name`, `trust-3-name`.
   Optional contacts are only validated once something is entered. LA, solicitor and
   diocese take one contact. Fields: `app/views/prepare/_contact-fields.html`.
+- The project starts pre-decision (`/prepare/start` resets it). A decision cannot be
+  recorded until every contact task is completed (added, "I cannot add a contact" with a
+  reason, or diocese not needed). Once approved, Prepare is locked: banner, tasks are not
+  links, and `/prepare/contacts/*` redirects to the task list. Contacts can then only be
+  changed in Complete.
+- Prepare landing is "Conversion projects" (`/prepare/conversions`, Figma "prepare landing").
+  The "Conversions" nav item and "Return to your projects in Prepare" on the Complete
+  confirmation page go there, not to the project just handed over.
 - Decision recorded page uses a success notification banner (not a panel) because the
   journey continues; inset text warns it can take up to a minute; the start button
   opens Complete in a new tab and says "(opens in new tab)".

@@ -13,6 +13,8 @@
 {% set noStatus = { text: "" } %}
 
 {% block content %}
+{# Once approved, the project is locked in Prepare so tasks are not links #}
+{% set taskHref = "" if decided else "#" %}
 <div class="govuk-grid-row">
   <div class="govuk-grid-column-two-thirds">
     <span class="govuk-caption-l">URN: {{ project.urn }}</span>
@@ -63,7 +65,7 @@
       idPrefix: "dates",
       classes: "govuk-!-margin-bottom-8",
       items: [
-        { title: { text: "Confirm project dates" }, href: "#", status: inProgress }
+        { title: { text: "Confirm project dates" }, href: taskHref, status: inProgress }
       ]
     }) }}
 
@@ -72,11 +74,11 @@
       idPrefix: "school",
       classes: "govuk-!-margin-bottom-8",
       items: [
-        { title: { text: "School overview" }, href: "#", status: notStarted },
-        { title: { text: "Budget" }, href: "#", status: notStarted },
-        { title: { text: "Pupil forecasts" }, href: "#", status: noStatus },
-        { title: { text: "Conversion details" }, href: "#", status: inProgress },
-        { title: { text: "Public Sector Equality Duty" }, href: "#", status: notStarted }
+        { title: { text: "School overview" }, href: taskHref, status: notStarted },
+        { title: { text: "Budget" }, href: taskHref, status: notStarted },
+        { title: { text: "Pupil forecasts" }, href: taskHref, status: noStatus },
+        { title: { text: "Conversion details" }, href: taskHref, status: inProgress },
+        { title: { text: "Public Sector Equality Duty" }, href: taskHref, status: notStarted }
       ]
     }) }}
 
@@ -87,7 +89,7 @@
       items: [
         {
           title: { text: "Financial Health Assessment" },
-          href: "#",
+          href: taskHref,
           hint: { text: "A financial health assessment cannot be requested at this time as the decision date is in less than 15 days. If you need an urgent financial health assessment, please contact the Directorate Support Team (DST) for the trust's home region" },
           status: notStarted
         }
@@ -99,8 +101,8 @@
       idPrefix: "case",
       classes: "govuk-!-margin-bottom-8",
       items: [
-        { title: { text: "Rationale" }, href: "#", status: notStarted },
-        { title: { text: "Risks and issues" }, href: "#", status: notStarted }
+        { title: { text: "Rationale" }, href: taskHref, status: notStarted },
+        { title: { text: "Risks and issues" }, href: taskHref, status: notStarted }
       ]
     }) }}
 
@@ -109,11 +111,11 @@
       idPrefix: "la-template",
       classes: "govuk-!-margin-bottom-8",
       items: [
-        { title: { text: "LA information template sent date" }, href: "#", status: notStarted }
+        { title: { text: "LA information template sent date" }, href: taskHref, status: notStarted }
       ]
     }) }}
 
-    <h3 class="govuk-heading-m">Contact details</h3>
+    <h3 class="govuk-heading-m" id="contacts">Contact details</h3>
     {{ govukTaskList({ idPrefix: "contacts", classes: "govuk-!-margin-bottom-8", items: contactItems }) }}
 
     <h3 class="govuk-heading-m">Performance data</h3>

@@ -75,6 +75,20 @@ const OTHER_PROJECTS = [
   ['Queen Elizabeth High School', '143291', 'Cheviot Learning Trust', 'Jun 2026', '17 December 2025', 'Transfer']
 ]
 
+// Prepare "Conversion projects" list (Figma: Prepare flow > "prepare landing").
+// Bradford Moor is added at the top with its live status.
+const PREPARE_PROJECTS = [
+  { name: 'Manchester Academy', urn: '134224', la: 'Manchester', region: 'North West', trust: 'Greater Manchester Academies Trust', decisionDate: '15 October 2026', route: 'Sponsored conversion', assigned: 'Paul Lockwood', status: 'Pre-decision' },
+  { name: 'Enmore Church of England Primary School', urn: '123787', la: 'Somerset', region: 'South West', trust: 'Manor Hall Academy Trust', decisionDate: '21 April 2026', route: 'Voluntary conversion', assigned: 'Thomas McInnes', status: 'Approved' },
+  { name: 'Wood Ley Community Primary School', urn: '124680', la: 'Stockton-on-Tees', region: 'North East', trust: '', decisionDate: '', route: 'Sponsored conversion', assigned: '', status: 'Pre-decision' },
+  { name: 'King Ecgbert School', urn: '138841', la: 'Sheffield', region: 'Yorkshire and the Humber', trust: 'Paddy Conversions Test Trust', decisionDate: '31 December 2026', route: 'Voluntary conversion', assigned: 'Rachel Harding', status: 'Pre-decision' },
+  { name: 'Glasshoughton Infant Academy', urn: '140312', la: 'Wakefield', region: 'Yorkshire and the Humber', trust: 'New Trust Inc', decisionDate: '', route: 'Form a MAT Voluntary conversion', assigned: '', status: 'Declined' },
+  { name: 'High Storrs School', urn: '145455', la: 'Sheffield', region: 'Yorkshire and the Humber', trust: 'Paddy Conversions Test Trust', decisionDate: '10 December 2026', route: 'Voluntary conversion', assigned: 'Rachel Harding', status: 'Pre-decision' },
+  { name: 'St Theresa\'s Catholic Primary School', urn: '101335', la: 'Barnet', region: 'London', trust: 'Yorkshire Collaborative Academy Trust', decisionDate: '10 October 2025', route: 'Sponsored conversion', assigned: 'Thomas McInnes', status: 'Approved' },
+  { name: 'Notre Dame High School', urn: '138361', la: 'Sheffield', region: 'Yorkshire and the Humber', trust: 'Paddy Conversions Test Trust', decisionDate: '10 October 2025', route: 'Voluntary conversion', assigned: 'Paul Lockwood', status: 'Deferred' },
+  { name: 'Hillsborough Primary School', urn: '107082', la: 'Sheffield', region: 'Yorkshire and the Humber', trust: 'Paddy Conversions Test Trust', decisionDate: '11 January 2026', route: 'Voluntary conversion', assigned: 'Rachel Harding', status: 'Approved' }
+]
+
 // Make shared values available to every view
 router.use((req, res, next) => {
   res.locals.project = PROJECT
@@ -187,6 +201,60 @@ router.post('/settings', (req, res) => {
 // PREPARE
 // ---------------------------------------------------------------------------
 
+// Prepare landing: Conversion projects (search and filters work on the example list)
+router.get('/prepare/conversions', (req, res) => {
+  const data = req.session.data
+  const q = req.query
+  const list = (v) => [].concat(v || []).filter((x) => x && x !== '_unchecked')
+  const ours = {
+    name: PROJECT.schoolName, urn: PROJECT.urn, la: 'Bradford', region: 'Yorkshire and the Humber',
+    trust: PROJECT.incomingTrust, decisionDate: PROJECT.decisionDate, route: PROJECT.route,
+    assigned: PROJECT.owner, status: isDecided(data) ? 'Approved' : 'Pre-decision', ours: true
+  }
+  const all = [ours].concat(PREPARE_PROJECTS)
+  const filters = {
+    search: String(q['prepare-search'] || '').trim(),
+    assigned: list(q['filter-assigned']),
+    region: list(q['filter-region']),
+    la: list(q['filter-la']),
+    status: list(q['filter-status'])
+  }
+  const term = filters.search.toLowerCase()
+  const projects = all.filter((p) =>
+    (!term || [p.name, p.urn, p.trust].some((v) => v.toLowerCase().includes(term))) &&
+    (!filters.assigned.length || filters.assigned.includes(p.assigned || 'Unassigned')) &&
+    (!filters.region.length || filters.region.includes(p.region)) &&
+    (!filters.la.length || filters.la.includes(p.la)) &&
+    (!filters.status.length || filters.status.includes(p.status))
+  )
+  const options = (key) => [...new Set(all.map((p) => p[key] || 'Unassigned'))].sort()
+  const filtering = !!(term || filters.assigned.length || filters.region.length || filters.la.length || filters.status.length)
+  res.render('prepare/conversions', {
+    projects,
+    filters,
+    filtering,
+    options: { assigned: options('assigned'), region: options('region'), la: options('la'), status: ['Pre-decision', 'Approved', 'Declined', 'Deferred'] }
+  })
+})
+
+// Start the Prepare journey again: pre-decision, no contacts or handover answers.
+// Scenario settings from the start page are kept.
+const SETTINGS = ['previous-contacts', 'setup-outcome', 'setup-delay']
+router.get('/prepare/start', (req, res) => {
+  const data = req.session.data
+  Object.keys(data).forEach((k) => { if (!SETTINGS.includes(k)) delete data[k] })
+  res.redirect('/prepare/project')
+})
+
+const isDecided = (data) => data.decision === 'approved'
+const missingContacts = (data) => Object.keys(ORGS).filter((org) => contactStatus(data, org) !== 'completed')
+
+// Once the project is approved it is locked in Prepare
+router.use('/prepare/contacts', (req, res, next) => {
+  if (isDecided(req.session.data)) return res.redirect('/prepare/project')
+  next()
+})
+
 router.get('/prepare/project', (req, res) => {
   const data = req.session.data
   const contactItems = Object.keys(ORGS).map((org) => {
@@ -197,7 +265,7 @@ router.get('/prepare/project', (req, res) => {
     else if (s === 'completed') hint = contactsFor(data, org).map((c) => c.name + ', ' + c.job).join('; ')
     const item = {
       title: { text: ORGS[org].heading },
-      href: '/prepare/contacts/' + org,
+      href: isDecided(data) ? null : '/prepare/contacts/' + org,
       status: contactStatus(data, org) === 'completed'
         ? { text: 'Completed' }
         : { tag: { text: 'Not started', classes: 'govuk-tag--grey' } }
@@ -206,7 +274,7 @@ router.get('/prepare/project', (req, res) => {
     return item
   })
   const movedDate = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
-  res.render('prepare/project', { contactItems, movedDate, decided: data.decision === 'approved' })
+  res.render('prepare/project', { contactItems, movedDate, decided: isDecided(data) })
 })
 
 // Start a contact task
@@ -315,10 +383,22 @@ router.post('/prepare/contacts/:org/cannot-add', (req, res) => {
 })
 
 // Record a decision (simplified to one page for this prototype)
-router.get('/prepare/decision', (req, res) => res.render('prepare/decision'))
+// Contacts must be added (or a reason given) before a decision can be recorded
+router.get('/prepare/decision', (req, res) => {
+  const data = req.session.data
+  if (isDecided(data)) return res.redirect('/prepare/decision-recorded')
+  res.render('prepare/decision', { missing: missingContacts(data) })
+})
 
 router.post('/prepare/decision', (req, res) => {
   const data = req.session.data
+  // The kit has already saved the posted answer, so check when a decision was actually recorded
+  if (data.decidedAt) return res.redirect('/prepare/decision-recorded')
+  const missing = missingContacts(data)
+  if (missing.length) {
+    delete data.decision
+    return res.render('prepare/decision', { missing })
+  }
   if (blank(data.decision)) {
     const errors = { decision: 'Select the decision' }
     return res.render('prepare/decision', { errors, errorList: toErrorList(errors) })
